@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/kobaw23214/AwesomeDive/releases/latest"><strong>下载 Windows 11 x64 版</strong></a>
+  &nbsp; · &nbsp; <a href="#demo">观看演示 · 40 秒</a>
   &nbsp; · &nbsp; <a href="#第一次使用">第一次使用</a>
   &nbsp; · &nbsp; <a href="docs/BUILD.md">源码构建</a>
   &nbsp; · &nbsp; <a href="https://github.com/kobaw23214/pogo">Pogo</a>
@@ -14,6 +15,18 @@
 **AwesomeDive** 是一款能边操作、边听你说话的 Windows 桌面助手。你可以让它看屏幕、找控件、连续执行多步操作。中途问一句，再补充位置或改口，它会结合当前任务理解你的意思，动手前重新核对画面。
 
 一台电脑就能用。接入自己的 OpenAI 兼容视觉模型即可独立运行，也能连接自托管的 [Pogo](https://github.com/kobaw23214/pogo)。
+
+<a id="demo"></a>
+
+## 从三张产品图到一封邮件草稿
+
+“等一下，原图还在吗？” 助手回到下载目录，核对三张原图，再把压缩包拖进邮件，按要求存为草稿。
+
+**macOS 概念动画**，使用模拟文件和邮件。当前发布的客户端适用于 **Windows 11 x64**。
+
+https://github.com/user-attachments/assets/5a66f1ee-b720-47e1-a12e-35098d47ba2c
+
+[下载中文高清版 · 1080p MP4](https://github.com/kobaw23214/AwesomeDive/releases/download/v0.41.0/AwesomeDive-macOS-concept-zh.mp4)
 
 ## 中途改主意，接着做
 

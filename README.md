@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/kobaw23214/AwesomeDive/releases/latest"><strong>Download for Windows 11 x64</strong></a>
+  &nbsp; · &nbsp; <a href="#demo">Watch demo · 40s</a>
   &nbsp; · &nbsp; <a href="#first-run">First run</a>
   &nbsp; · &nbsp; <a href="docs/BUILD.md">Build from source</a>
   &nbsp; · &nbsp; <a href="https://github.com/kobaw23214/pogo">Pogo</a>
@@ -14,6 +15,18 @@
 **AwesomeDive** is a Windows desktop agent you can talk to while it works. Ask it to use a visible control, interrupt to check a detail, then change the instruction. It keeps the task in the conversation and checks the screen again before acting.
 
 Use your own OpenAI-compatible vision model on one PC, or pair the client with a self-hosted [Pogo](https://github.com/kobaw23214/pogo) workspace. A Pogo account is optional.
+
+<a id="demo"></a>
+
+## From three photos to an email draft
+
+“Wait, did you keep the originals?” Watch the assistant check Downloads, attach the ZIP and save the email without sending it.
+
+**macOS concept animation** with simulated files and email. The released client runs on **Windows 11 x64**.
+
+https://github.com/user-attachments/assets/d4a90f2f-e5a7-47a7-b3bf-8339c8baa926
+
+[Download the English version · 1080p MP4](https://github.com/kobaw23214/AwesomeDive/releases/download/v0.41.0/AwesomeDive-macOS-concept-en.mp4)
 
 ## Try changing your mind
 
