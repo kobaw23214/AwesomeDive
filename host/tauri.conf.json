@@ -1,0 +1,12 @@
+{
+ "productName":"AwesomeDive",
+ "version":"0.41.0",
+ "identifier":"org.pogo.connect.windows",
+ "build":{"frontendDist":"../ui/dist"},
+ "app":{
+   "withGlobalTauri":true,
+   "windows":[{"label":"main","title":"AwesomeDive","width":1120,"height":780,"minWidth":880,"minHeight":630,"create":false,"visible":false,"center":true,"dragDropEnabled":false}],
+   "security":{"csp":"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"}
+ },
+ "bundle":{"active":false,"icon":["icons/icon.png","icons/icon.ico"]}
+}

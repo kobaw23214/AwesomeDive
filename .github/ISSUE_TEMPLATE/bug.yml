@@ -1,0 +1,33 @@
+name: Bug report · 问题反馈
+description: Describe what you expected and what happened. 请说明操作步骤和实际结果。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use a test window. Remove secrets, pairing codes, personal content and identifiers before sharing. Do not post security vulnerabilities publicly.
+        请使用测试窗口，删除密钥、配对码、身份信息和私人内容。安全漏洞请勿公开提交。
+  - type: input
+    attributes:
+      label: Client version and Windows build · 客户端及 Windows 版本
+      placeholder: "AwesomeDive 0.41.0, Windows 11 x64"
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Mode · 运行模式
+      options:
+        - Standalone · 本机
+        - Connected to Pogo · 连接 Pogo
+        - Setup or startup · 安装或启动
+  - type: textarea
+    attributes:
+      label: Steps to reproduce · 复现步骤
+      description: Include UI language, voice or text, control mode and the exact instruction if relevant. 请注明界面语言、语音或文字、操作模式及可公开的示例指令。
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected and observed behavior · 预期和实际结果
+      description: Include whether the action happened on screen and what the action record showed. 请说明实际操作和操作记录是否一致。
+    validations:
+      required: true

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF owns the process DPI context from the manifest. WinForms supplies
+         only the notification icon, with no ApplicationConfiguration.Init. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <StartupObject>Pogo.WindowsClient.Program</StartupObject>
+    <AssemblyName>Pogo.WindowsClient</AssemblyName>
+    <Version>0.41.0</Version>
+    <Product>AwesomeDive</Product>
+    <ApplicationIcon>../connect/build/icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <!-- Only a staged build bound to its exact host can start local input.
+       Developer and existing remote-only builds carry no local authority. -->
+  <Target Name="BindAwesomeDiveHost" BeforeTargets="GetAssemblyAttributes"
+          Condition="'$(AwesomeDiveHost)' != ''">
+    <GetFileHash Files="$(AwesomeDiveHost)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="AwesomeDiveDigest" />
+    </GetFileHash>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>AwesomeDiveHost</_Parameter1>
+        <_Parameter2>$(AwesomeDiveDigest)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>

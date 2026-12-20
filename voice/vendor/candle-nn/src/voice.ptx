@@ -1,0 +1,79 @@
+.version 7.0
+.target sm_70
+.address_size 64
+
+// One warp per output row, two packed BF16 weights per lane per iteration.
+.visible .entry qwen_mv(
+    .param .u64 w,
+    .param .u64 x,
+    .param .u64 y,
+    .param .u32 cols,
+    .param .u64 w1,
+    .param .u64 w2,
+    .param .u32 boundary0,
+    .param .u32 boundary1
+)
+{
+    .reg .b32 %r<26>;
+    .reg .b64 %a<12>;
+    .reg .pred %p;
+    .reg .f32 %f<10>;
+    ld.param.u64 %a0, [w];
+    ld.param.u64 %a1, [x];
+    ld.param.u64 %a2, [y];
+    ld.param.u32 %r0, [cols];
+    mov.u32 %r1, %tid.x;
+    mov.u32 %r2, %ctaid.x;
+    mad.lo.u32 %r3, %r2, 128, %r1;
+    shr.u32 %r4, %r3, 5;
+    and.b32 %r5, %r1, 31;
+    shl.b32 %r6, %r5, 1;
+    // %r4 remains the output row. %r14 is relative to the selected matrix.
+    ld.param.u32 %r12, [boundary0];
+    ld.param.u32 %r13, [boundary1];
+    mov.u32 %r14, %r4;
+    setp.lt.u32 %p, %r4, %r12;
+    @%p bra PROJECT;
+    ld.param.u64 %a0, [w1];
+    sub.u32 %r14, %r4, %r12;
+    setp.lt.u32 %p, %r4, %r13;
+    @%p bra PROJECT;
+    ld.param.u64 %a0, [w2];
+    sub.u32 %r14, %r4, %r13;
+PROJECT:
+    mul.lo.u32 %r7, %r14, %r0;
+    mov.f32 %f0, 0f00000000;
+NEXT:
+    add.u32 %r8, %r7, %r6;
+    mul.wide.u32 %a3, %r8, 2;
+    add.u64 %a4, %a0, %a3;
+    ld.global.u32 %r9, [%a4];
+    mul.wide.u32 %a5, %r6, 4;
+    add.u64 %a6, %a1, %a5;
+    ld.global.v2.f32 {%f1,%f2}, [%a6];
+    shl.b32 %r10, %r9, 16;
+    and.b32 %r11, %r9, 0xffff0000;
+    mov.b32 %f3, %r10;
+    mov.b32 %f4, %r11;
+    fma.rn.f32 %f0, %f3, %f1, %f0;
+    fma.rn.f32 %f0, %f4, %f2, %f0;
+    add.u32 %r6, %r6, 64;
+    setp.lt.u32 %p, %r6, %r0;
+    @%p bra NEXT;
+    shfl.sync.down.b32 %f5, %f0, 16, 31, 0xffffffff;
+    add.f32 %f0, %f0, %f5;
+    shfl.sync.down.b32 %f5, %f0, 8, 31, 0xffffffff;
+    add.f32 %f0, %f0, %f5;
+    shfl.sync.down.b32 %f5, %f0, 4, 31, 0xffffffff;
+    add.f32 %f0, %f0, %f5;
+    shfl.sync.down.b32 %f5, %f0, 2, 31, 0xffffffff;
+    add.f32 %f0, %f0, %f5;
+    shfl.sync.down.b32 %f5, %f0, 1, 31, 0xffffffff;
+    add.f32 %f0, %f0, %f5;
+    setp.ne.u32 %p, %r5, 0;
+    @%p ret;
+    mul.wide.u32 %a7, %r4, 4;
+    add.u64 %a8, %a2, %a7;
+    st.global.f32 [%a8], %f0;
+    ret;
+}

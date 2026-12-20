@@ -1,0 +1,25 @@
+[package]
+name = "awesomedive-voice"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+candle-nn = "=0.11.0"
+anyhow = "1"
+half = "2.7"
+safetensors = "0.7"
+sha2 = "0.10"
+tempfile = "3.27"
+talechime-qwen3-tts = "=0.4.1"
+base64 = "0.22"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+strip = "symbols"
+
+[patch.crates-io]
+
+candle-nn={path="vendor/candle-nn"}
+talechime-qwen3-tts = { path = "vendor/tts" }

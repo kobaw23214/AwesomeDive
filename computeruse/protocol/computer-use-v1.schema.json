@@ -1,0 +1,771 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pogo.example.invalid/schemas/computer-use-v1.schema.json",
+  "title": "Pogo Computer Use v1 control message (design draft)",
+  "description": "One WSS message. Direction, identity, clock, byte limits, state, policy and action deduplication are enforced separately.",
+  "oneOf": [
+    {"$ref": "#/$defs/hello"},
+    {"$ref": "#/$defs/welcome"},
+    {"$ref": "#/$defs/presence"},
+    {"$ref": "#/$defs/control.open"},
+    {"$ref": "#/$defs/preview.open"},
+    {"$ref": "#/$defs/preview.hello"},
+    {"$ref": "#/$defs/preview.ready"},
+    {"$ref": "#/$defs/dive.display"},
+    {"$ref": "#/$defs/desktop.query"},
+    {"$ref": "#/$defs/desktop.snapshot"},
+    {"$ref": "#/$defs/desktop.denied"},
+    {"$ref": "#/$defs/lease.request"},
+    {"$ref": "#/$defs/lease.granted"},
+    {"$ref": "#/$defs/lease.renew"},
+    {"$ref": "#/$defs/lease.renewed"},
+    {"$ref": "#/$defs/lease.control"},
+    {"$ref": "#/$defs/lease.controlled"},
+    {"$ref": "#/$defs/observe"},
+    {"$ref": "#/$defs/observed"},
+    {"$ref": "#/$defs/view.changed"},
+    {"$ref": "#/$defs/act"},
+    {"$ref": "#/$defs/accepted"},
+    {"$ref": "#/$defs/result"},
+    {"$ref": "#/$defs/receipt.get"},
+    {"$ref": "#/$defs/receipt"},
+    {"$ref": "#/$defs/stop"},
+    {"$ref": "#/$defs/stopped"},
+    {"$ref": "#/$defs/error"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[A-Za-z0-9_-]+$"},
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {"type": "string", "enum": ["tree", "image", "invoke", "set_value", "point", "scroll"]},
+      "uniqueItems": true,
+      "contains": {"const": "tree"},
+      "if": {"contains": {"const": "point"}},
+      "then": {"contains": {"const": "image"}}
+    },
+    "node": {
+      "type": "object",
+      "properties": {
+        "ref": {"$ref": "#/$defs/id"},
+        "parent": {"$ref": "#/$defs/id"},
+        "role": {"type": "string", "minLength": 1, "maxLength": 48},
+        "state": {"enum": ["checked", "unchecked", "selected", "unselected"]},
+        "name": {"type": "string", "maxLength": 160},
+        "bounds": {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "prefixItems": [
+            {"type": "integer", "minimum": 0, "maximum": 4095},
+            {"type": "integer", "minimum": 0, "maximum": 4095},
+            {"type": "integer", "minimum": 1, "maximum": 4096},
+            {"type": "integer", "minimum": 1, "maximum": 4096}
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 3,
+          "items": {"type": "string", "enum": ["invoke", "set_value", "scroll", "check", "uncheck", "select", "focus"]},
+          "uniqueItems": true
+        }
+      },
+      "required": ["ref", "role", "name", "actions"],
+      "additionalProperties": false
+    },
+    "frame": {
+      "type": "object",
+      "properties": {
+        "frame_id": {"$ref": "#/$defs/id"},
+        "target_width": {"type": "integer", "minimum": 1, "maximum": 4095},
+        "target_height": {"type": "integer", "minimum": 1, "maximum": 4096},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "width": {"type": "integer", "minimum": 1, "maximum": 4096},
+        "height": {"type": "integer", "minimum": 1, "maximum": 4096},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      },
+      "required": ["frame_id", "width", "height", "sha256"],
+      "dependentRequired": {"target_width": ["target_height", "revision"], "target_height": ["target_width", "revision"]},
+      "additionalProperties": false
+    },
+    "op": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {"kind": {"enum": ["invoke", "check", "uncheck", "select", "focus"]}, "ref": {"$ref": "#/$defs/id"}},
+          "required": ["kind", "ref"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"enum": ["set_value", "type", "insert"]},
+            "ref": {"$ref": "#/$defs/id"},
+            "text": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]+$"}
+          },
+          "required": ["kind", "ref", "text"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "scroll"},
+            "ref": {"$ref": "#/$defs/id"},
+            "direction": {"type": "string", "enum": ["up", "down"]},
+            "steps": {"type": "integer", "minimum": 1, "maximum": 5}
+          },
+          "required": ["kind", "ref", "direction", "steps"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "press"},
+            "ref": {"$ref": "#/$defs/id"},
+            "key": {"enum": ["home", "end", "left", "right", "backspace", "delete"]}
+          },
+          "required": ["kind", "ref", "key"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "press"},
+            "ref": {"const": "keyboard"},
+            "key": {"enum": ["enter", "escape", "tab", "up", "down", "space", "win", "pageup", "pagedown", "f1", "f3", "f5", "f6", "f11", "f2", "f4", "f7", "f8", "f9", "f10", "f12"]}
+          },
+          "required": ["kind", "ref", "key"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "hotkey"},
+            "ref": {"$ref": "#/$defs/id"},
+            "key": {"enum": ["ctrl+a", "ctrl+left", "ctrl+right", "shift+left", "shift+right", "shift+home", "shift+end"]}
+          },
+          "required": ["kind", "ref", "key"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "hotkey"},
+            "ref": {"const": "keyboard"},
+            "key": {"enum": ["ctrl+l", "ctrl+t", "ctrl+f", "alt+left", "alt+tab", "shift+tab", "ctrl+tab", "ctrl+shift+tab", "ctrl+home", "ctrl+end", "alt+right", "ctrl+r", "ctrl+pageup", "ctrl+pagedown", "shift+up", "shift+down", "ctrl+up", "ctrl+down", "ctrl+shift+escape", "win+e", "win+d", "win+up", "win+down", "win+left", "win+right", "win+tab", "win+s", "win+i", "alt+up", "alt+shift+tab", "alt+space", "ctrl+escape", "shift+f10", "ctrl+shift+left", "ctrl+shift+right", "ctrl+0", "ctrl+plus", "ctrl+minus"]}
+          },
+          "required": ["kind", "ref", "key"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "wheel"},
+            "frame_id": {"$ref": "#/$defs/id"},
+            "x": {"type": "integer", "minimum": 0, "maximum": 4095},
+            "y": {"type": "integer", "minimum": 0, "maximum": 4095},
+            "direction": {"enum": ["up", "down"]},
+            "steps": {"type": "integer", "minimum": 1, "maximum": 5}
+          },
+          "required": ["kind", "frame_id", "x", "y", "direction", "steps"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "drag"},
+            "frame_id": {"$ref": "#/$defs/id"},
+            "x": {"type": "integer", "minimum": 0, "maximum": 4095},
+            "y": {"type": "integer", "minimum": 0, "maximum": 4095},
+            "to_x": {"type": "integer", "minimum": 0, "maximum": 4095},
+            "to_y": {"type": "integer", "minimum": 0, "maximum": 4095}
+          },
+          "required": ["kind", "frame_id", "x", "y", "to_x", "to_y"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"enum": ["point", "click", "double_click", "right_click", "move"]},
+            "frame_id": {"$ref": "#/$defs/id"},
+            "x": {"type": "integer", "minimum": 0, "maximum": 4095},
+            "y": {"type": "integer", "minimum": 0, "maximum": 4095}
+          },
+          "required": ["kind", "frame_id", "x", "y"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "hello": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "hello"},
+        "id": {"$ref": "#/$defs/id"},
+        "device": {"$ref": "#/$defs/id"},
+        "login": {"$ref": "#/$defs/id"},
+        "client_version": {"type": "string", "minLength": 1, "maxLength": 40},
+        "capabilities": {"$ref": "#/$defs/capabilities"},
+        "state": {"type": "string", "enum": ["ready", "locked", "paused", "unavailable"]}
+      },
+      "required": ["type", "id", "device", "login", "client_version", "capabilities", "state"],
+      "additionalProperties": false
+    },
+    "welcome": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "welcome"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "ping_ms": {"type": "integer", "minimum": 1000, "maximum": 60000},
+        "renew_ms": {"type": "integer", "minimum": 1000, "maximum": 10000},
+        "watchdog_ms": {"type": "integer", "minimum": 3000, "maximum": 30000},
+        "server_time_ms": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "conn", "reply_to", "ping_ms", "renew_ms", "watchdog_ms", "server_time_ms"],
+      "additionalProperties": false
+    },
+    "presence": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "presence"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "state": {"type": "string", "enum": ["ready", "locked", "paused", "unavailable"]}
+      },
+      "required": ["type", "id", "conn", "state"],
+      "additionalProperties": false
+    },
+    "control.open": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "control.open"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn"],
+      "additionalProperties": false
+    },
+    "preview.open": {
+      "description": "v17 manager challenge for a separate display-only stream. The newest request replaces the previous one. Quality 1/2/3 limits the long edge to 960/1440/2160 pixels respectively, without upscaling.",
+      "type": "object",
+      "properties": {
+        "type": {"const": "preview.open"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "quality": {"type": "integer", "enum": [1, 2, 3]},
+        "fps": {"type": "integer", "enum": [1, 3, 5, 10, 15]}
+      },
+      "required": ["type", "id", "conn", "quality", "fps"],
+      "additionalProperties": false
+    },
+    "preview.hello": {
+      "description": "First text message on /node/v1/preview with the manager certificate and pogo.cu.v1 subprotocol. Echo the one-use challenge id and manager conn within six seconds.",
+      "type": "object",
+      "properties": {
+        "type": {"const": "preview.hello"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn"],
+      "additionalProperties": false
+    },
+    "preview.ready": {
+      "description": "Text reply echoing id and conn. Each subsequent device binary message is a complete JPEG of at most 2 MiB. No frame ACK or control operation. Six seconds without a frame ends the stream.",
+      "type": "object",
+      "properties": {
+        "type": {"const": "preview.ready"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn"],
+      "additionalProperties": false
+    },
+    "dive.text": {
+      "type": "string", "maxLength": 400,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u2028\u2029]*$",
+      "description": "One line of literal text, maximum 400 UTF-8 bytes. Empty clears this speaker."
+    },
+    "dive.history_entry": {
+      "type": "object",
+      "properties": {
+        "index": {"type":"integer","minimum":1,"maximum":9007199254740991},
+        "part": {"type":"integer","minimum":1,"maximum":9007199254740991},
+        "role": {"enum":["user","assistant"]},
+        "text": {"type":"string","minLength":1,"maxLength":8192,"pattern":"^[^\\x00-\\x09\\x0b-\\x1f\\x7f-\\x9f\u2028\u2029]*$"},
+        "last": {"type":"boolean"}
+      },
+      "required":["index","part","role","text","last"],
+      "additionalProperties":false
+    },
+    "dive.display": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "dive.display"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "dialogue": {"type": "string", "pattern": "^[A-Za-z0-9_-]{22}$"},
+        "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "phase": {"enum": ["listening", "speaking", "talking", "muted", "working", "paused", "off"]},
+        "user_text": {"$ref": "#/$defs/dive.text"},
+        "agent_text": {"$ref": "#/$defs/dive.text"},
+        "history_entry": {"$ref": "#/$defs/dive.history_entry"}
+      },
+      "required": ["type", "id", "conn", "dialogue", "sequence", "phase", "user_text", "agent_text"],
+      "additionalProperties": false,
+      "if": {"properties": {"phase": {"const": "off"}}},
+      "then": {"not":{"required":["history_entry"]}, "properties": {"user_text": {"const": ""}, "agent_text": {"const": ""}}}
+    },
+    "desktop.query": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "desktop.query"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn"],
+      "additionalProperties": false
+    },
+    "desktop.snapshot": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "desktop.snapshot"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "apps": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string", "minLength": 1, "maxLength": 64,
+                "pattern": "^[^\\\\/:\\x00-\\x1f\\x7f-\\x9f\u2028\u2029]+$",
+                "not": {"pattern": "^[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$"}
+              },
+              "active": {"type": "boolean"}
+            },
+            "required": ["name", "active"],
+            "additionalProperties": false
+          },
+          "contains": {"properties": {"active": {"const": true}}},
+          "minContains": 0,
+          "maxContains": 1
+        },
+        "truncated": {"type": "boolean"}
+      },
+      "required": ["type", "id", "conn", "reply_to", "apps", "truncated"],
+      "additionalProperties": false
+    },
+    "desktop.denied": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "desktop.denied"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn", "reply_to"],
+      "additionalProperties": false
+    },
+    "window_action": {
+      "type": "string",
+      "enum": ["close_folders", "minimize_folders", "minimize_visible"],
+      "description": "v19 opt-in batch. Echo the exact action on the grant. The only allowed invoke names are, respectively, Close folder window, Minimize folder window and Minimize visible window. Never broaden the selected scope."
+    },
+    "view_inventory": {
+      "type": "string",
+      "enum": ["folders", "windows", "tabs"],
+      "description": "v20 explicit read scope on a full desktop. Echo the requested scope on the grant. Inventory Text nodes are non-actionable annotations on the visual observation."
+    },
+    "window_batch_scope": {
+      "required": ["full_desktop"],
+      "properties": {"capabilities": {"maxItems": 3, "contains": {"const": "invoke"}}}
+    },
+    "lease.request": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "lease.request"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "principal": {"$ref": "#/$defs/id"},
+        "agent": {"$ref": "#/$defs/id"},
+        "revision": {"$ref": "#/$defs/id"},
+        "session": {"$ref": "#/$defs/id"},
+        "run": {"$ref": "#/$defs/id"},
+        "model_route": {"$ref": "#/$defs/id"},
+        "capabilities": {"$ref": "#/$defs/capabilities"},
+        "mode": {"type": "string", "enum": ["local_confirm", "preapproved", "applications", "realtime"]},
+        "desktop_fusion": {"const": true},
+        "desktop_overview": {"const": true},
+        "full_desktop": {"const": true},
+        "close_visible": {"const": true, "description": "v18 opt-in visible-window batch. Each invoke requires a fresh, complete ready observation and its unique close button."},
+        "window_action": {"$ref": "#/$defs/window_action"},
+        "view_inventory": {"$ref": "#/$defs/view_inventory"},
+        "workspace": {
+          "type": "array", "minItems": 2, "maxItems": 4, "uniqueItems": true,
+          "items": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9_][A-Za-z0-9_. -]*$"}
+        },
+        "slot": {"$ref": "#/$defs/id"},
+        "ttl_ms": {"type": "integer", "minimum": 1000, "maximum": 600000}
+      },
+      "required": [
+        "type",
+        "id",
+        "conn",
+        "lease",
+        "fence",
+        "principal",
+        "agent",
+        "revision",
+        "session",
+        "run",
+        "model_route",
+        "capabilities",
+        "mode",
+        "ttl_ms"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {"desktop_overview": ["desktop_fusion"], "full_desktop": ["desktop_fusion"], "view_inventory": ["full_desktop"]},
+      "dependentSchemas": {
+        "close_visible": {"$ref": "#/$defs/window_batch_scope"},
+        "window_action": {"$ref": "#/$defs/window_batch_scope"}
+      },
+      "not": {"anyOf": [
+        {"required": ["full_desktop", "desktop_overview"]},
+        {"required": ["close_visible", "window_action"]},
+        {"required": ["close_visible", "view_inventory"]},
+        {"required": ["window_action", "view_inventory"]}
+      ]},
+      "allOf": [{
+        "if": {"required": ["desktop_fusion"]},
+        "then": {"properties": {"mode": {"const": "realtime"}}}
+      }, {
+        "if": {"required": ["workspace"]},
+        "then": {"properties": {"mode": {"const":"realtime"}, "capabilities": {"contains":{"const":"invoke"}}}, "not": {"required": ["full_desktop"]}}
+      }, {
+        "if": {"properties": {"mode": {"const": "applications"}}},
+        "then": {"properties": {"capabilities": {"const": ["tree", "invoke"]}}}
+      }, {
+        "if": {"properties": {"mode": {"const": "realtime"}}},
+        "then": {"properties": {"capabilities": {"contains": {"const": "image"}}}}
+      }],
+      "if": {"properties": {"mode": {"const": "preapproved"}}},
+      "then": {"required": ["slot"]},
+      "else": {"not": {"anyOf": [{"required": ["slot"]}]}}
+    },
+    "lease.granted": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "lease.granted"},
+        "desktop_fusion": {"const": true},
+        "desktop_overview": {"const": true},
+        "full_desktop": {"const": true},
+        "close_visible": {"const": true, "description": "v18 opt-in visible-window batch. Each invoke requires a fresh, complete ready observation and its unique close button."},
+        "window_action": {"$ref": "#/$defs/window_action"},
+        "view_inventory": {"$ref": "#/$defs/view_inventory"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "capabilities": {"$ref": "#/$defs/capabilities"},
+        "ttl_ms": {"type": "integer", "minimum": 1000, "maximum": 600000}
+      },
+      "required": ["type", "id", "conn", "reply_to", "lease", "fence", "window", "capabilities", "ttl_ms"],
+      "dependentRequired": {"desktop_overview": ["desktop_fusion"], "full_desktop": ["desktop_fusion"], "view_inventory": ["full_desktop"]},
+      "dependentSchemas": {
+        "close_visible": {"$ref": "#/$defs/window_batch_scope"},
+        "window_action": {"$ref": "#/$defs/window_batch_scope"}
+      },
+      "not": {"anyOf": [
+        {"required": ["full_desktop", "desktop_overview"]},
+        {"required": ["close_visible", "window_action"]},
+        {"required": ["close_visible", "view_inventory"]},
+        {"required": ["window_action", "view_inventory"]}
+      ]},
+      "if": {"required": ["desktop_fusion"]},
+      "then": {"properties": {"capabilities": {"contains": {"const": "image"}}}},
+      "additionalProperties": false
+    },
+    "lease.renew": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "lease.renew"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "server_time_ms": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "conn", "lease", "fence", "server_time_ms"],
+      "additionalProperties": false
+    },
+    "lease.renewed": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "lease.renewed"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "conn", "reply_to", "lease", "fence"],
+      "additionalProperties": false
+    },
+    "lease.control": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "lease.control"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "mode": {"type": "string", "enum": ["pause", "resume"]}
+      },
+      "required": ["type", "id", "conn", "lease", "fence", "window", "mode"],
+      "additionalProperties": false
+    },
+    "lease.controlled": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "lease.controlled"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "mode": {"type": "string", "enum": ["pause", "resume"]}
+      },
+      "required": ["type", "id", "conn", "reply_to", "lease", "fence", "window", "mode"],
+      "additionalProperties": false
+    },
+    "observe": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "observe"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "mode": {"type": "string", "enum": ["semantic", "visual"]},
+        "upload_ticket": {"type": "string", "minLength": 1, "maxLength": 256},
+        "expand": {
+          "type": "object",
+          "properties": {"observation": {"$ref": "#/$defs/id"}, "ref": {"$ref": "#/$defs/id"}},
+          "required": ["observation", "ref"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "id", "conn", "lease", "fence", "window", "mode"],
+      "additionalProperties": false,
+      "if": {"properties": {"mode": {"const": "visual"}}},
+      "then": {"required": ["upload_ticket"]},
+      "else": {"not": {"anyOf": [{"required": ["upload_ticket"]}]}}
+    },
+    "observed": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "observed"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "observation": {"$ref": "#/$defs/id"},
+        "valid_ms": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "nodes": {"type": "array", "minItems": 0, "maxItems": 128, "items": {"$ref": "#/$defs/node"}},
+        "truncated": {"type": "boolean"},
+        "frame": {"$ref": "#/$defs/frame"}
+      },
+      "required": [
+        "type",
+        "id",
+        "conn",
+        "reply_to",
+        "lease",
+        "fence",
+        "window",
+        "observation",
+        "valid_ms",
+        "nodes",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "view.changed": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "view.changed"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "conn", "lease", "fence", "window", "seq"],
+      "additionalProperties": false
+    },
+    "act": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "act"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "window": {"$ref": "#/$defs/id"},
+        "observation": {"$ref": "#/$defs/id"},
+        "action_id": {"$ref": "#/$defs/id"},
+        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "deadline_ms": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "op": {"$ref": "#/$defs/op"}
+      },
+      "required": ["type", "id", "conn", "lease", "fence", "window", "observation", "action_id", "seq", "deadline_ms", "op"],
+      "additionalProperties": false
+    },
+    "accepted": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "accepted"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "action_id": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn", "reply_to", "lease", "fence", "action_id"],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "result"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "action_id": {"$ref": "#/$defs/id"},
+        "status": {"type": "string", "enum": ["verified", "dispatched", "not_executed", "unknown"]},
+        "evidence": {"type": "string", "enum": ["ui_state", "application_receipt", "fresh_observation"]}
+      },
+      "required": ["type", "id", "conn", "reply_to", "lease", "fence", "action_id", "status"],
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "verified"}}},
+      "then": {"required": ["evidence"]},
+      "else": {"not": {"required": ["evidence"]}}
+    },
+    "receipt.get": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "receipt.get"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "action_id": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn", "action_id"],
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "receipt"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "action_id": {"$ref": "#/$defs/id"},
+        "status": {"type": "string", "enum": ["verified", "dispatched", "not_executed", "unknown"]},
+        "evidence": {"type": "string", "enum": ["ui_state", "application_receipt", "fresh_observation"]}
+      },
+      "required": ["type", "id", "conn", "reply_to", "action_id", "status"],
+      "additionalProperties": false,
+      "if": {"properties": {"status": {"const": "verified"}}},
+      "then": {"required": ["evidence"]},
+      "else": {"not": {"required": ["evidence"]}}
+    },
+    "stop": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "stop"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "reason": {
+          "type": "string",
+          "enum": [
+            "USER_STOP",
+            "USER_TAKEOVER",
+            "LOCKED",
+            "RUN_END",
+            "TIMEOUT",
+            "REVOKED",
+            "TARGET_CHANGED",
+            "CAPABILITY_CHANGED",
+            "LOCAL_FAILURE"
+          ]
+        }
+      },
+      "required": ["type", "id", "conn", "lease", "fence", "reason"],
+      "additionalProperties": false
+    },
+    "stopped": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "stopped"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "lease": {"$ref": "#/$defs/id"},
+        "fence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "unresolved_action_id": {"$ref": "#/$defs/id"}
+      },
+      "required": ["type", "id", "conn", "reply_to", "lease", "fence"],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "type": {"const": "error"},
+        "id": {"$ref": "#/$defs/id"},
+        "conn": {"$ref": "#/$defs/id"},
+        "reply_to": {"$ref": "#/$defs/id"},
+        "code": {
+          "type": "string",
+          "enum": [
+            "BUSY",
+            "DENIED",
+            "CAPABILITY_CHANGED",
+            "LOCKED",
+            "USER_TAKEOVER",
+            "STALE_CONN",
+            "STALE_LEASE",
+            "TARGET_CHANGED",
+            "STALE_OBSERVATION",
+            "DESKTOP_UNAVAILABLE",
+            "DESKTOP_PROTECTED",
+            "CONFLICT",
+            "EXPIRED",
+            "CLOCK_SKEW",
+            "BAD_MESSAGE"
+          ]
+        },
+        "status": {"type": "string", "enum": ["not_executed", "unknown"]}
+      },
+      "required": ["type", "id", "conn", "reply_to", "code"],
+      "additionalProperties": false
+    }
+  }
+}

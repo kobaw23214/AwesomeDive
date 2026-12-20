@@ -1,0 +1,62 @@
+<Window x:Class="Pogo.WindowsClient.DesktopLab" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AwesomeDive · 桌面感知实验" ThemeMode="System" FontFamily="Segoe UI, Microsoft YaHei UI"
+        FontSize="14" Width="820" Height="682" MinWidth="600" MinHeight="520"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" PreviewKeyDown="OnKey">
+    <Window.Resources>
+        <Style x:Key="Metric" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="26,20">
+        <DockPanel Margin="0,0,0,10">
+          <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="仅在本机运行" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+          <TextBlock Text="桌面感知实验" FontSize="24" FontWeight="SemiBold"/>
+        </DockPanel>
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="开始后将采集所有显示器的画面，并接收控件变化通知。只展示分区与统计，不保存或上传画面。请先移开敏感内容。"/>
+        <WrapPanel Margin="0,16,0,16" VerticalAlignment="Center">
+          <Button x:Name="RunButton" Click="Toggle" Content="开始采样" Style="{DynamicResource AccentButtonStyle}" Padding="20,8"/>
+          <ComboBox x:Name="Rate" Margin="12,0,12,0" SelectedIndex="1" VerticalAlignment="Center" MinWidth="124" AutomationProperties.Name="本地采样上限">
+             <ComboBoxItem Content="每秒 6 帧"/>
+             <ComboBoxItem Content="每秒 12 帧"/>
+             <ComboBoxItem Content="每秒 24 帧"/>
+          </ComboBox>
+          <TextBlock Text="Esc 停止 · 最小化或锁屏时自动停止" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        </WrapPanel>
+        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Padding="18,14" CornerRadius="12">
+          <UniformGrid Columns="4">
+            <StackPanel><TextBlock Text="已采样"/><TextBlock x:Name="Total" Text="0" Style="{StaticResource Metric}"/></StackPanel>
+            <StackPanel><TextBlock Text="选中帧"/><TextBlock x:Name="Kept" Text="0" Style="{StaticResource Metric}"/></StackPanel>
+            <StackPanel><TextBlock Text="跳过比例"/><TextBlock x:Name="Skipped" Text="—" Style="{StaticResource Metric}"/></StackPanel>
+            <StackPanel><TextBlock Text="UIA 事件"/><TextBlock x:Name="Events" Text="0" Style="{StaticResource Metric}"/></StackPanel>
+          </UniformGrid>
+        </Border>
+        <DockPanel Margin="0,18,0,9">
+          <TextBlock x:Name="SizeInfo" DockPanel.Dock="Right" VerticalAlignment="Center" Text="64 × 64 像素分块" FontSize="12"/>
+          <TextBlock Text="实时分区" FontWeight="SemiBold" FontSize="16"/>
+        </DockPanel>
+        <Border CornerRadius="10" Background="#111827" Padding="12">
+          <Grid Height="214">
+            <Image x:Name="GridView" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="桌面区域变化示意图"/>
+            <TextBlock x:Name="Placeholder" Text="开始后显示变化分布，不显示真实桌面" Foreground="#C7D2E5" TextWrapping="Wrap"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+        <WrapPanel Margin="0,9,0,8" VerticalAlignment="Center">
+          <TextBlock Margin="0,0,20,0"><Run Foreground="#509BFF">■ </Run>新变化</TextBlock>
+          <TextBlock Margin="0,0,20,0"><Run Foreground="#9994D6">■ </Run>周期重复</TextBlock>
+          <TextBlock Margin="0,0,20,0"><Run Foreground="#E99330">■ </Run>连续运动</TextBlock>
+          <TextBlock Margin="0,0,20,0"><Run Foreground="#23B397">■ </Run>控件关注</TextBlock>
+          <TextBlock><Run Foreground="#D976AD">■ </Run>局部稳定</TextBlock>
+        </WrapPanel>
+        <TextBlock x:Name="Info" TextWrapping="Wrap" FontSize="13" Margin="0,3,0,5" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <TextBlock x:Name="Details" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,9" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <TextBlock x:Name="Status" TextWrapping="Wrap" Text="等待开始" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
+    </ScrollViewer>
+</Window>
